@@ -12,7 +12,7 @@ allowBuilds:
 # third-party packages; our own packages are exempt.
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
-  - 'tods-competition-factory'
+  - 'competition-factory'
   - 'courthive-*'
   - '@courthive/*'
 
