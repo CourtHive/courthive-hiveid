@@ -34,7 +34,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@courthive/provider-config": "1.2.0",
+    "@courthive/provider-config": "1.2.1",
     "@nestjs/common": "12.7.4",
     "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.7.4",
