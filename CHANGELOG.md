@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/CourtHive/courthive-hiveid/compare/v0.5.0...v0.5.1) (2026-12-25)
+
+
+### Documentation
+
+* **readme:** point agents and integrators to the factory skills ([#29](https://github.com/CourtHive/courthive-hiveid/issues/29)) ([3f35590](https://github.com/CourtHive/courthive-hiveid/commit/3f355901da92263400e5cdd1b3673973e17e3eac))
+
 ## [0.5.0](https://github.com/CourtHive/courthive-hiveid/compare/v0.4.3...v0.5.0) (2026-11-16)
 
 
