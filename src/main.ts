@@ -20,6 +20,8 @@ async function bootstrap() {
   app.enableCors({
     methods: ['GET', 'PUT', 'POST', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-service-token'],
+    // A refused sign-in says when to try again; a browser on another origin may read it.
+    exposedHeaders: ['Retry-After'],
     origin: '*',
   });
   app.use(json({ limit: '2mb' }));
