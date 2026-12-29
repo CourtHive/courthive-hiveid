@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2](https://github.com/CourtHive/courthive-hiveid/compare/v0.5.1...v0.5.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **auth:** limit failed sign-ins per account and per client address ([#45](https://github.com/CourtHive/courthive-hiveid/issues/45)) ([430f1ee](https://github.com/CourtHive/courthive-hiveid/commit/430f1ee468555d71f03e99b069fef06055c01fef))
+
 ## [0.5.1](https://github.com/CourtHive/courthive-hiveid/compare/v0.5.0...v0.5.1) (2026-12-25)
 
 
