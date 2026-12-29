@@ -1,12 +1,14 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req, UseInterceptors } from '@nestjs/common';
 
 import { UserCtx, type UserContext } from 'src/common/auth/decorators/user-context.decorator';
+import { SignInLimitInterceptor } from './sign-in-limit/sign-in-limit.interceptor';
 import { CLIENT, SUPER_ADMIN } from 'src/common/constants/roles';
 import { Audience } from 'src/common/auth/decorators/audience.decorator';
 import { Public } from 'src/common/auth/decorators/public.decorator';
 import { Roles } from 'src/common/auth/decorators/roles.decorator';
 import { User } from 'src/common/auth/decorators/user.decorator';
 import { AdminCreateUserDto } from './dto/adminCreateUser.dto';
+import { SignInLimiter } from './sign-in-limit/signInLimiter';
 import { ForgotPasswordDto } from './dto/forgotPassword.dto';
 import { ResetPasswordDto } from './dto/resetPassword.dto';
 import { ModifyUserDto } from './dto/modifyUser.dto';
@@ -17,13 +19,18 @@ import { AuthService } from './auth.service';
 // Session/login surface of the HiveID IdP (ported from CFS account/auth).
 // This slice: password login, refresh, logout, me, last-selected-provider.
 // The admin / magic-link / password-reset routes land with the email + audit
-// increments. Per-IP throttling (@nestjs/throttler in CFS) is a follow-up.
+// increments. Failed password sign-ins are limited per account and per client
+// address (SignInLimitInterceptor); a general per-IP request throttle is a follow-up.
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly signInLimiter: SignInLimiter,
+  ) {}
 
   @Public()
   @Post('login')
+  @UseInterceptors(SignInLimitInterceptor)
   @HttpCode(HttpStatus.OK)
   signIn(@Body() signIn: SignInDto, @Req() req?: any) {
     return this.authService.signIn(signIn.email, signIn.password, req?.headers?.['user-agent']);
@@ -64,6 +71,18 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   getMe(@UserCtx() ctx: UserContext) {
     return ctx;
+  }
+
+  /**
+   * The failed sign-in limits and their counts since this process started: how many accounts and
+   * addresses hold a failure, how many attempts failed and how many were refused. Counts only: no
+   * account and no address is returned.
+   */
+  @Get('sign-in-limits')
+  @Roles([SUPER_ADMIN])
+  @HttpCode(HttpStatus.OK)
+  signInLimits() {
+    return this.signInLimiter.snapshot();
   }
 
   @Patch('me/last-selected-provider')

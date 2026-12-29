@@ -43,7 +43,8 @@ agent do it, start from the factory's agent skills: task-shaped instructions who
   route by path without the clients changing.
 - **Fail closed.** The internal signer rejects every request when `HIVEID_SIGNER_TOKEN` is unset, and
   the service refuses to boot in production without it. `GET /health/core-db` returns 503 when the
-  database is unreachable.
+  database is unreachable. Failed sign-ins are limited with no setting at all, and the service refuses
+  to boot on a limit it cannot read (see [Failed sign-in limits](#failed-sign-in-limits)).
 
 ## Self-hosting
 
@@ -103,6 +104,49 @@ location = /auth/hiveid/me/claim        { proxy_pass http://cfs:8383; }
 location = /internal/mint               { return 404; }
 location ~ ^/(auth|account)/            { proxy_pass http://hiveid:3140; }
 ```
+
+### Failed sign-in limits
+
+Wrong passwords at `POST /auth/login` and `POST /auth/hiveid/verify-existing` are counted over a
+sliding window, against the account and against the client's address. The limits are on with no
+setting, and no value turns one off: a value that is not a whole number of 1 or more stops the boot.
+
+| Setting                                | Default | What it sets                                                               |
+| -------------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `SIGN_IN_FAILURE_WINDOW_SECONDS`       | `900`   | How long a failure counts.                                                 |
+| `SIGN_IN_FAILURES_PER_ACCOUNT_ADDRESS` | `5`     | Failures for one account from one address before that address waits.       |
+| `SIGN_IN_FAILURES_PER_ACCOUNT`         | `10`    | Failures for one account from all addresses before the account is guarded. |
+| `SIGN_IN_FAILURES_PER_ADDRESS`         | `20`    | Failures from one address, for any accounts, before that address waits.    |
+
+A refused sign-in answers `429` with a `Retry-After` header in seconds, and the same number as
+`retryAfterSeconds` in the body. The answer is the same whether or not the account exists. A refused
+attempt is not counted, so retrying does not lengthen the wait: it ends when the failures behind it
+are older than the window. A correct password clears that account's failures from that address.
+
+An account is never locked as a whole, because a lock on the account alone lets anyone keep its
+owner out by failing on purpose. While an account is guarded, an address that has already failed for
+it waits and an address that has not gets one attempt, so the owner still signs in from an address
+that has not failed.
+
+Superadmins can read the limits and their counts (no account and no address) at
+`GET /auth/sign-in-limits`. The counts live in the memory of the one IdP process, so a restart clears
+them. Do not run more than one IdP process without moving them to the shared database: each process
+would count on its own.
+
+**The client's address.** Behind a reverse proxy every connection comes from the proxy, so the IdP
+reads the client's address from a request header. It believes the header only on a connection from
+the same host (loopback), and only when the value is one IP address. Otherwise it counts against the
+address the connection came from.
+
+- The header is `CF-Connecting-IP` unless `CLIENT_IP_HEADER` names another one. That default is right
+  only when nothing but Cloudflare can reach your proxy. Anywhere else a client can send that header
+  itself and choose its own address, so name a header your proxy overwrites on every request, for
+  example `proxy_set_header X-Real-IP $remote_addr;` in nginx with `CLIENT_IP_HEADER=x-real-ip`.
+  `CLIENT_IP_HEADER=none` believes no header.
+- A proxy on another host or in another container is not a loopback connection, so no header is
+  believed and every client counts as the proxy's address. The limits then cannot tell clients
+  apart: wrong passwords for an account keep its owner waiting too, and twenty failures from all
+  clients together make everyone wait. Run the proxy on the IdP's host.
 
 ### Upgrading from an older CFS
 

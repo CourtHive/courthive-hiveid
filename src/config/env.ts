@@ -11,6 +11,9 @@
 
 import 'dotenv/config';
 
+import { resolveClientIpHeader } from '../modules/auth/sign-in-limit/clientAddress';
+import { resolveSignInLimits } from '../modules/auth/sign-in-limit/signInLimits';
+
 export interface AppEnv {
   port: number;
   nodeEnv: 'development' | 'production' | 'test';
@@ -33,6 +36,11 @@ export function loadEnv(): AppEnv {
   if (nodeEnv === 'production' && !process.env.HIVEID_SIGNER_TOKEN) {
     throw new Error('courthive-hiveid: HIVEID_SIGNER_TOKEN is required in production (guards /internal/mint)');
   }
+
+  // The failed sign-in limits are on by default. A malformed value stops the boot here, with the
+  // setting's name, so a typo can never be read as "no limit".
+  resolveSignInLimits();
+  resolveClientIpHeader(process.env.CLIENT_IP_HEADER);
 
   return { port, nodeEnv, pgDatabase };
 }

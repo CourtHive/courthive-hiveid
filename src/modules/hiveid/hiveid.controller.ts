@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseInterceptors } from '@nestjs/common';
 
 import { Audience } from 'src/common/auth/decorators/audience.decorator';
 import { Public } from 'src/common/auth/decorators/public.decorator';
 import { SetContactEmailDto } from 'src/modules/identity/dto/setContactEmail.dto';
 import { HiveIDSignupDto } from './dto/hiveidSignup.dto';
 import { HiveIDVerifyExistingDto, HiveIDMagicLinkRequestDto, HiveIDMagicLinkConsumeDto } from './dto/hiveidDtos';
+import { SignInLimitInterceptor } from 'src/modules/auth/sign-in-limit/sign-in-limit.interceptor';
 import { HiveIDService } from './hiveid.service';
 
 // Public HiveID surface. @Public: signup / verify-existing / magic-link request
@@ -22,8 +23,10 @@ export class HiveIDController {
     return this.hiveidService.signup(body, req?.headers?.['user-agent']);
   }
 
+  // A password check on the same accounts as /auth/login, so it shares that route's failed sign-in limits.
   @Public()
   @Post('verify-existing')
+  @UseInterceptors(SignInLimitInterceptor)
   @HttpCode(HttpStatus.OK)
   verifyExisting(@Body() body: HiveIDVerifyExistingDto, @Req() req?: any) {
     return this.hiveidService.verifyExisting(body, req?.headers?.['user-agent']);
