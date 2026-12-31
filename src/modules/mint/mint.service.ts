@@ -26,7 +26,7 @@
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 
-import { isEs256SigningEnabled, signJwt } from 'src/common/auth/signJwt';
+import { isAsymmetricSigningEnabled, signJwt } from 'src/common/auth/signJwt';
 import { MintRequestDto } from './dto/mint.dto';
 
 /** Audiences the mint endpoint will sign. Never widen without a security review. */
@@ -60,8 +60,8 @@ export class MintService {
     }
 
     // Fail-closed: never emit an HS256 token a verifier would reject.
-    if (!isEs256SigningEnabled()) {
-      this.logger.error('mint refused — ES256 signing is not enabled on this IdP (missing key or JWT_SIGN_ES256)');
+    if (!isAsymmetricSigningEnabled()) {
+      this.logger.error('mint refused — asymmetric signing is not enabled on this IdP (missing key or JWT_SIGN_ES256)');
       throw new ServiceUnavailableException('signer not configured');
     }
 
