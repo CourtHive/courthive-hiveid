@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/CourtHive/courthive-hiveid/compare/v0.5.2...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* **auth:** the signing method follows the key, so a P-384 key signs ES384 ([#49](https://github.com/CourtHive/courthive-hiveid/issues/49)) ([537c445](https://github.com/CourtHive/courthive-hiveid/commit/537c4454ea50903bb15b2fc6a47302566c516650))
+
 ## [0.5.2](https://github.com/CourtHive/courthive-hiveid/compare/v0.5.1...v0.5.2) (2026-12-29)
 
 
