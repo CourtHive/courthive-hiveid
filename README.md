@@ -28,8 +28,8 @@ agent do it, start from the factory's agent skills: task-shaped instructions who
   provider, first-login password change, change/forgot/reset password, and magic-link login.
 - **User administration** for superadmins: create, modify, reset and remove users.
 - **HiveID accounts:** self-signup and contact-email verification for players and other individuals.
-- **Token signing:** ES256 tokens with a `kid` header, and a JWKS document at
-  `GET /.well-known/jwks.json`. CFS asks the IdP to sign tournament-scoped tokens (tracker, scorer,
+- **Token signing:** tokens with a `kid` header, signed with the method the key calls for (ES256 for a
+  P-256 key, ES384 for a P-384 key), and a JWKS document at `GET /.well-known/jwks.json`. CFS asks the IdP to sign tournament-scoped tokens (tracker, scorer,
   provider scoring) through an internal endpoint, `POST /internal/mint`, guarded by a shared service
   token. CFS decides who may have those tokens; the IdP only signs them.
 
@@ -52,12 +52,16 @@ You need a running CFS (which provides the database schema), this service, and a
 front of both.
 
 1. **Start CFS once** so its migrations create the schema.
-2. **Generate an ES256 key pair** (P-256):
+2. **Generate a signing key pair** (P-256, which signs ES256):
 
    ```bash
    openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out jwt-private.pem
    openssl ec -in jwt-private.pem -pubout -out jwt-public.pem
    ```
+
+   The signing method follows the key. For ES384, generate a P-384 key (`-name secp384r1`) instead. No
+   other key type is accepted: the IdP refuses to sign with it and no relying party verifies it. Every
+   relying party must run a version that accepts ES384 before a P-384 key signs anything.
 
 3. **Configure the IdP:** copy [`.env.example`](.env.example) to `.env`. Set the `PG_*` values
    (CFS's database), `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `JWT_KID` (any stable name, e.g.
